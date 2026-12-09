@@ -459,6 +459,79 @@ footer .mono{font-family:var(--ar-display);font-size:26px;color:var(--brass);dis
     }
   })();
 
+  // Hero
+  $("basmala").textContent = C.basmala;
+  $("verse").textContent = C.verse.text;
+  if (C.verse.ref) { const s = document.createElement("small"); s.textContent = C.verse.ref; $("verse").append(s); }
+  const names = $("names"); names.append(C.groom);
+  names.append(Object.assign(document.createElement("span"), { className: "amp", textContent: "و" }));
+  names.append(C.bride);
+  $("heroDate").textContent = dateFmt.format(when);
+  if (C.showHijri) { const h = document.createElement("span"); h.className = "hijri"; h.textContent = hijriFmt.format(when); $("heroDate").append(h); }
+
+  // Invitation
+  C.hosts.forEach(h => { const d = document.createElement("div"); d.className = "host";
+    d.append(Object.assign(document.createElement("span"), { textContent: h.role }), Object.assign(document.createElement("b"), { textContent: h.name }));
+    $("hosts").append(d); });
+  $("inviteLine").textContent = C.inviteLine;
+  $("couple").append(C.groom, Object.assign(document.createElement("i"), { textContent: "و" }), C.bride);
+  $("closing").textContent = C.closingLine;
+  $("dua").textContent = C.dua;
+
+  // Countdown
+  $("when").textContent = dateFmt.format(when) + "، الساعة " + timeFmt.format(when);
+  const labels = ["يوم", "ساعة", "دقيقة", "ثانية"];
+  const units = labels.map(l => { const u = document.createElement("div"); u.className = "unit"; const b = document.createElement("b");
+    u.append(b, Object.assign(document.createElement("span"), { textContent: l })); $("count").append(u); return b; });
+  let timer;
+  const tick = () => {
+    let s = Math.floor((when - Date.now()) / 1000);
+    if (s <= 0) { clearInterval(timer); $("count").replaceChildren(Object.assign(document.createElement("p"), { className: "count-done", textContent: "تمّ الزفاف، " + C.dua })); $("count").style.display = "block"; return; }
+    const v = [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60];
+    v.forEach((n, i) => units[i].textContent = ar(n));
+  };
+  tick(); timer = setInterval(tick, 1000);
+
+  // Calendar (.ics)
+  $("calBtn").addEventListener("click", () => {
+    const f = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const end = new Date(when.getTime() + (C.durationHours || 4) * 3600e3);
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//invite//AR", "BEGIN:VEVENT", "UID:" + when.getTime() + "@invite",
+      "DTSTAMP:" + f(new Date()), "DTSTART:" + f(when), "DTEND:" + f(end), "SUMMARY:" + C.pageTitle,
+      "LOCATION:" + C.venue.name + "، " + C.venue.address, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "invitation.ics"; a.click();
+  });
+
+  // Programme, venue, notes
+  C.programme.forEach(p => { const li = document.createElement("li");
+    li.append(Object.assign(document.createElement("time"), { textContent: arDigits(p.time) }), Object.assign(document.createElement("span"), { textContent: p.title }));
+    $("prog").append(li); });
+  $("hVenue").textContent = C.venue.name; $("venueAddr").textContent = C.venue.address; $("mapBtn").href = C.venue.mapUrl;
+  C.notes.forEach(n => $("notes").append(Object.assign(document.createElement("li"), { textContent: n })));
+
+  // RSVP + share
+  $("waBtn").href = "https://wa.me/" + C.rsvp.whatsapp + "?text=" + encodeURIComponent(C.rsvp.message);
+  const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2200); };
+  $("shareBtn").addEventListener("click", async () => {
+    const url = location.href.split("?")[0], data = { title: C.pageTitle, text: C.pageTitle, url };
+    if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; }
+    try { await navigator.clipboard.writeText(url); toast("تم نسخ رابط الدعوة"); } catch (e) { prompt("انسخ الرابط:", url); }
+  });
+  $("footMono").textContent = mono;
+  $("footDemo").textContent = C.demoLabel;
+
+  // Music: a file if given, otherwise a soft generated tune (Web Audio, nothing licensed)
+  let playing = false, audioEl = null, ctx = null, master = null, seqTimer = null;
+  const setMusic = on => {
+    playing = on; const b = $("musicBtn");
+    b.classList.toggle("off", !on); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "إيقاف الموسيقى" : "تشغيل الموسيقى");
+    if (C.music.src) {
+      audioEl = audioEl || Object.assign(new Audio(C.music.src), { loop: true, volume: .6 });
+      on ? audioEl.play().catch(() => setMusic(false)) : audioEl.pause();
+    }
+  };
+  $("musicBtn").addEventListener("click", () => setMusic(!playing));
+
   // Knock three times, then the doors open
   const intro = $("intro"), door = $("door"), dots = [...$("dots").children];
   let knocks = 0, actx = null;
