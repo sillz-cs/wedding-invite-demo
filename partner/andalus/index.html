@@ -124,7 +124,7 @@ const P = (() => {
       "أضف إلى التقويم": "Add to calendar", "البرنامج": "Programme", "برنامج الحفل": "The evening",
       "المكان": "Venue", "افتح الموقع على الخريطة": "Open in Maps", "ملاحظات": "Notes",
       "نرجو التكرّم بمراعاة": "Kindly note", "تأكيد الحضور": "RSVP", "يسعدنا تأكيد حضوركم": "We would love to see you there",
-      "أرسلوا لنا رسالة واتساب جاهزة بضغطة واحدة، أو شاركوا الدعوة مع من تحبون.": "Send us a ready-made WhatsApp message in one tap, or share the invitation with someone you love.",
+      "أو أرسلوا لنا رسالة واتساب جاهزة بضغطة واحدة، وشاركوا الدعوة مع من تحبون.": "Or send us a ready-made WhatsApp message in one tap, and share the invitation with someone you love.",
       "تأكيد الحضور عبر واتساب": "RSVP on WhatsApp", "مشاركة الدعوة": "Share the invitation" };
     document.addEventListener("DOMContentLoaded", () => {
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -312,6 +312,39 @@ html[dir=ltr] .names .amp{font-style:italic}
 .intro{transition-duration:.45s}
 .fade{transition-duration:.5s}
 .revealed .d1{transition-delay:0s}.revealed .d2{transition-delay:.04s}.revealed .d3{transition-delay:.08s}.revealed .d4{transition-delay:.12s}
+/* RSVP */
+[hidden]{display:none!important}
+.rsvp-card{max-width:360px;margin:22px auto 26px;padding:22px 20px;background:rgba(255,255,255,.5);border:1px solid rgba(168,131,79,.35);text-align:start}
+.rsvp-field{display:block;margin-bottom:16px}
+.rsvp-field span,.rsvp-count>span{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.rsvp-field input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid rgba(168,131,79,.6);padding:8px 2px;outline:none;border-radius:0}
+.rsvp-field input:focus{border-bottom-color:var(--ink)}
+.rsvp-field input[aria-invalid=true]{border-bottom-color:var(--wine)}
+.rsvp-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{min-height:50px;border:1px solid var(--ink);color:var(--ink);font-size:16px;transition:background .2s,color .2s;-webkit-tap-highlight-color:transparent}
+.choice[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.rsvp-count{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.rsvp-count>span{margin:0}
+.stepper{display:flex;align-items:center;border:1px solid rgba(168,131,79,.6)}
+.stepper button{width:44px;height:44px;font-size:22px;line-height:1;color:var(--ink)}
+.stepper button:disabled{opacity:.3;cursor:default}
+.stepper output{min-width:40px;text-align:center;font-family:var(--ar-serif);font-size:20px;font-weight:700;color:var(--ink)}
+.rsvp-send{width:100%;justify-content:center;margin-top:18px}
+.rsvp-send:disabled{opacity:.45;cursor:default}
+.rsvp-note{font-size:12.5px;color:var(--muted);margin-top:14px;line-height:1.7;text-align:center}
+.rsvp-err{color:var(--wine);font-size:13.5px}
+.rsvp-done{text-align:center;animation:rsvpIn .5s ease both}
+.rsvp-done .tick{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;border:1px solid var(--brass);display:grid;place-items:center;color:var(--brass)}
+.rsvp-done .tick svg{width:26px;height:26px}
+.rsvp-done h3{font-family:var(--ar-serif);font-size:22px;color:var(--ink);line-height:1.5}
+.rsvp-done p{font-size:15px;margin-top:6px}
+.rsvp-done .btns{margin-top:16px}
+.linkbtn{font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:10px;margin-top:6px}
+@keyframes rsvpIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.rsvp-pill{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:39;transform:translate(-50%,14px);opacity:0;visibility:hidden;
+  transition:opacity .35s,transform .35s,visibility .35s;background:var(--ink);color:var(--paper);border:1px solid var(--brass);border-radius:999px;
+  padding:11px 24px;font-size:14.5px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.rsvp-pill.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 </style>
 </head>
 <body class="locked">
@@ -454,10 +487,32 @@ html[dir=ltr] .names .amp{font-style:italic}
     <ul class="notes" id="notes"></ul>
   </section>
 
-  <section class="block reveal" aria-labelledby="hRsvp">
+  <section class="block reveal" aria-labelledby="hRsvp" id="rsvpSec">
     <p class="kicker">تأكيد الحضور</p>
     <h2 id="hRsvp">يسعدنا تأكيد حضوركم</h2>
-    <p class="rsvp-text">أرسلوا لنا رسالة واتساب جاهزة بضغطة واحدة، أو شاركوا الدعوة مع من تحبون.</p>
+    <div class="rsvp-card" id="rsvpCard">
+      <form id="rsvpForm" novalidate>
+        <label class="rsvp-field"><span id="rsvpNameLbl"></span><input id="rsvpName" name="name" maxlength="60" autocomplete="name"></label>
+        <div class="rsvp-choice" role="group" id="rsvpChoice">
+          <button type="button" class="choice" data-v="yes" aria-pressed="false" id="rsvpYes"></button>
+          <button type="button" class="choice" data-v="no" aria-pressed="false" id="rsvpNo"></button>
+        </div>
+        <div class="rsvp-count" id="rsvpCountRow" hidden>
+          <span id="rsvpCountLbl"></span>
+          <div class="stepper"><button type="button" id="cMinus">&minus;</button><output id="cVal" aria-live="polite"></output><button type="button" id="cPlus">+</button></div>
+        </div>
+        <p class="rsvp-note rsvp-err" id="rsvpErr" role="alert" hidden></p>
+        <button class="btn solid rsvp-send" id="rsvpSend" type="submit" disabled></button>
+      </form>
+      <div class="rsvp-done" id="rsvpDone" hidden>
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h3 id="doneTitle"></h3><p id="doneText"></p>
+        <div class="btns"><button class="btn" type="button" id="doneCal"></button></div>
+        <button class="linkbtn" type="button" id="rsvpEdit"></button>
+      </div>
+      <p class="rsvp-note" id="rsvpDemo" hidden></p>
+    </div>
+    <p class="rsvp-text">أو أرسلوا لنا رسالة واتساب جاهزة بضغطة واحدة، وشاركوا الدعوة مع من تحبون.</p>
     <div class="btns">
       <a class="btn wa" id="waBtn" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.4-.7-2-1.2-.5-.5-1-1.1-1.3-1.7-.1-.2 0-.4.1-.5l.4-.5.3-.4v-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2l-.5-.3z"/></svg>
@@ -698,6 +753,90 @@ html[dir=ltr] .names .amp{font-style:italic}
   // Reveal on scroll
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .15 });
   document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+})();
+</script>
+<button class="rsvp-pill" id="rsvpPill" type="button"></button>
+<script>
+/* RSVP: demo shows a thank-you state; set INVITE.rsvp.endpoint (Apps Script web app URL) to save replies to a Google Sheet */
+(() => {
+  const C = INVITE, $ = id => document.getElementById(id), en = P.en;
+  const num = n => en ? String(n) : Number(n).toLocaleString("ar-SA-u-nu-arab");
+  const L = en ? {
+    name: "Name", namePh: "Your name or family name", yes: "Attending", no: "Can't make it", ask: "Will you attend?",
+    count: "Number of guests", minus: "Fewer guests", plus: "More guests", send: "Send reply", sending: "Sending...",
+    demo: "Demo: replies are not sent anywhere. In the live version every reply goes to the couple's own Google Sheet.",
+    yesTitle: "We can't wait to see you", noTitle: "Thank you for letting us know",
+    yesText: (n, c) => (n ? "Thank you, " + n + ". " : "Thank you. ") + "Your reply is saved: attending, " + c + (c == 1 ? " guest." : " guests."),
+    noText: n => (n ? "Thank you, " + n + ". " : "") + "You'll be missed, and your good wishes mean a lot to us.",
+    edit: "Change my reply", cal: "Add to calendar", pill: "RSVP",
+    needName: "Please add your name so your reply reaches the couple.", err: "Couldn't send. Check your connection and try again."
+  } : {
+    name: "الاسم", namePh: "اسمك أو اسم العائلة", yes: "سأحضر", no: "أعتذر", ask: "هل ستحضر؟",
+    count: "عدد الحضور", minus: "تقليل العدد", plus: "زيادة العدد", send: "إرسال الرد", sending: "جارٍ الإرسال...",
+    demo: "نموذج تجريبي: لا يُرسل الرد إلى أي جهة. في النسخة الفعلية يصل كل رد إلى جدول Google Sheets خاص بالعروسين.",
+    yesTitle: "بانتظاركم بإذن الله", noTitle: "شكرًا لإبلاغنا",
+    yesText: (n, c) => (n ? "شكرًا " + n + "، " : "شكرًا لكم، ") + "تم تسجيل حضوركم. عدد الحضور: " + num(c) + ".",
+    noText: n => (n ? "شكرًا " + n + "، " : "") + "سنفتقدكم، ويكفينا دعاؤكم.",
+    edit: "تعديل الرد", cal: "أضف إلى التقويم", pill: "تأكيد الحضور",
+    needName: "اكتب الاسم ليصل الرد باسمك.", err: "تعذّر الإرسال. تحقّق من الاتصال وحاول مرة أخرى."
+  };
+  const live = !!(C.rsvp && C.rsvp.endpoint);
+  const max = Math.max(1, Math.min(20, +((C.rsvp && C.rsvp.maxGuests) || 6)));
+  const guest = (new URLSearchParams(location.search).get("g") || "").replace(/[<>]/g, "").trim().slice(0, 60);
+  const key = "rsvp:" + location.pathname + ":" + guest;
+  const form = $("rsvpForm"), done = $("rsvpDone"), send = $("rsvpSend"), nameIn = $("rsvpName"), err = $("rsvpErr");
+  const pill = $("rsvpPill"), sec = $("rsvpSec"), hero = $("hero");
+  let choice = null, count = 1, inView = false;
+
+  $("rsvpNameLbl").textContent = L.name; nameIn.placeholder = L.namePh; nameIn.value = guest;
+  $("rsvpYes").textContent = L.yes; $("rsvpNo").textContent = L.no; $("rsvpChoice").setAttribute("aria-label", L.ask);
+  $("rsvpCountLbl").textContent = L.count; $("cMinus").setAttribute("aria-label", L.minus); $("cPlus").setAttribute("aria-label", L.plus);
+  send.textContent = L.send; $("rsvpEdit").textContent = L.edit; $("doneCal").textContent = L.cal; pill.textContent = L.pill;
+  if (!live) { $("rsvpDemo").textContent = L.demo; $("rsvpDemo").hidden = false; }
+
+  const sync = () => {
+    $("rsvpYes").setAttribute("aria-pressed", choice === "yes"); $("rsvpNo").setAttribute("aria-pressed", choice === "no");
+    $("rsvpCountRow").hidden = choice !== "yes"; $("cVal").textContent = num(count);
+    $("cMinus").disabled = count <= 1; $("cPlus").disabled = count >= max; send.disabled = !choice;
+  };
+  const updPill = () => pill.classList.toggle("show", hero.classList.contains("revealed") && !inView && done.hidden);
+  const showDone = r => {
+    form.hidden = true; done.hidden = false;
+    $("doneTitle").textContent = r.attending ? L.yesTitle : L.noTitle;
+    $("doneText").textContent = r.attending ? L.yesText(r.name, r.guests) : L.noText(r.name);
+    $("doneCal").parentElement.hidden = !r.attending; updPill();
+  };
+  ["rsvpYes", "rsvpNo"].forEach(id => $(id).addEventListener("click", e => { choice = e.currentTarget.dataset.v; err.hidden = true; sync(); }));
+  $("cMinus").addEventListener("click", () => { count = Math.max(1, count - 1); sync(); });
+  $("cPlus").addEventListener("click", () => { count = Math.min(max, count + 1); sync(); });
+  nameIn.addEventListener("input", () => { nameIn.removeAttribute("aria-invalid"); err.hidden = true; });
+  form.addEventListener("submit", async e => {
+    e.preventDefault(); if (!choice) return;
+    const name = nameIn.value.replace(/[<>]/g, "").trim().slice(0, 60);
+    if (live && !name) { nameIn.setAttribute("aria-invalid", "true"); err.textContent = L.needName; err.hidden = false; nameIn.focus(); return; }
+    const r = { name, attending: choice === "yes", guests: choice === "yes" ? count : 0, at: new Date().toISOString() };
+    send.disabled = true; send.textContent = L.sending;
+    if (live) {
+      try {
+        await fetch(C.rsvp.endpoint, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(Object.assign({ invite: C.pageTitle, guestLink: guest, page: location.origin + location.pathname, lang: en ? "en" : "ar" }, r)) });
+      } catch (x) { send.disabled = false; send.textContent = L.send; err.textContent = L.err; err.hidden = false; return; }
+    } else await new Promise(x => setTimeout(x, 450));
+    try { localStorage.setItem(key, JSON.stringify(r)); } catch (x) {}
+    send.textContent = L.send; showDone(r);
+  });
+  $("rsvpEdit").addEventListener("click", () => {
+    try { localStorage.removeItem(key); } catch (x) {}
+    done.hidden = true; form.hidden = false; sync(); updPill();
+  });
+  $("doneCal").addEventListener("click", () => $("calBtn").click());
+  pill.addEventListener("click", () => sec.scrollIntoView({ behavior: "smooth", block: "start" }));
+  new IntersectionObserver(es => { inView = es[0].isIntersecting; updPill(); }, { threshold: .15 }).observe(sec);
+  new MutationObserver(updPill).observe(hero, { attributes: true, attributeFilter: ["class"] });
+
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch (x) {}
+  if (saved) { choice = saved.attending ? "yes" : "no"; count = saved.guests || 1; if (saved.name) nameIn.value = saved.name; showDone(saved); }
+  sync();
 })();
 </script>
 </body>
