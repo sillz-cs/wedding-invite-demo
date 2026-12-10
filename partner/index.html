@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>دعوة زفاف</title>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const map = { najdi: "najdi", moroccan: "moroccan", morocco: "moroccan", maghribi: "moroccan", door: "moroccan",
+                andalus: "andalus", andalusian: "andalus", andalusi: "andalus" };
+  const s = map[(q.get("style") || "").toLowerCase()] || "najdi";
+  location.replace("./" + s + "/" + location.search);
+})();
+</script></head><body style="background:#1a1410"></body></html>
