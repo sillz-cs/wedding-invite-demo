@@ -306,6 +306,12 @@ html[dir=ltr] .prog span{padding-right:0;padding-left:2px}
 html[dir=ltr] .notes li{padding:11px 0 11px 26px}
 html[dir=ltr] .notes li::before{right:auto;left:4px}
 html[dir=ltr] .names .amp{font-style:italic}
+/* Faster reveal: names and date visible ~1.5s after the door opens */
+.leaf{transition-duration:1.3s}
+.zoom{transition-duration:.7s}
+.intro{transition-duration:.45s}
+.fade{transition-duration:.5s}
+.revealed .d1{transition-delay:0s}.revealed .d2{transition-delay:.04s}.revealed .d3{transition-delay:.08s}.revealed .d4{transition-delay:.12s}
 </style>
 </head>
 <body class="locked">
@@ -661,8 +667,8 @@ html[dir=ltr] .names .amp{font-style:italic}
     }
     if (knocks === 3) {
       setTimeout(() => { intro.classList.add("opening"); try { openSound(); } catch (err) {} if (C.music.src) setMusic(true); }, 450);
-      setTimeout(() => intro.classList.add("enter"), 2000);
-      setTimeout(reveal, 2900);
+      setTimeout(() => intro.classList.add("enter"), 950);
+      setTimeout(reveal, 1450);
     }
   };
   door.addEventListener("click", knock);
